@@ -296,7 +296,7 @@ function trajetoria(p) {
   return `<ol class="trajeto">${p.etapas.map((e) => {
     const intervalo = e.data && anterior ? plural(diasEntre(anterior, e.data), "dia", "dias") : "";
     if (e.data) anterior = e.data;
-    return `<li class="${e.data ? "feito" : ""}"><small>${intervalo || "&nbsp;"}</small><i></i><strong>${esc(e.rotulo)}</strong><time ${e.data ? `datetime="${e.data}"` : ""}>${dataBR(e.data) || "Pendente"}</time></li>`;
+    return `<li class="${e.data ? "feito" : ""}"><small>${intervalo || "&nbsp;"}</small><i></i><strong>${esc(e.rotulo)}</strong><time ${e.data ? `datetime="${e.data}"` : ""}>${dataBR(e.data) || (aberto(p) ? "Pendente" : "Data a conferir")}</time></li>`;
   }).join("")}</ol>`;
 }
 const evento = (a) => `<li><time datetime="${a.data}">${dataBR(a.data)}</time><div><strong>${esc(a.nome)}</strong>${a.orgao ? `<p>${esc(a.orgao)}</p>` : ""}${a.complemento ? `<p>${esc(a.complemento)}</p>` : ""}${a.documentos?.length ? `<p class="docs">${a.documentos.map((d) => `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.nome)}</a>`).join("")}</p>` : ""}</div></li>`;
