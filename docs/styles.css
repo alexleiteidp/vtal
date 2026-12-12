@@ -11,10 +11,12 @@
   --r-parcial: #d09a10;
   --r-negado: #b3261e;
   --r-pendente: #1f6fc0;
+  --r-desistencia: #7a827e;
   --t-procedente: #0b6b4a;
   --t-parcial: #805a00;
   --t-negado: #b3261e;
   --t-pendente: #1a5fa8;
+  --t-desistencia: #5a625e;
   --negado-suave: #fdf2f1;
 
   --serifa: "Newsreader", Georgia, serif;
@@ -48,12 +50,14 @@ kbd { font: 500 11px var(--mono); color: var(--tinta-3); border: 1px solid var(-
 .mk--parcial { color: var(--r-parcial); }
 .mk--negado { color: var(--r-negado); }
 .mk--pendente { color: var(--r-pendente); }
+.mk--desistencia { color: var(--r-desistencia); }
 .mk--vazado { fill: none; stroke: var(--tinta-2); stroke-width: 1.5; }
 .res { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; white-space: nowrap; }
 .res--procedente { color: var(--t-procedente); }
 .res--parcial { color: var(--t-parcial); }
 .res--negado { color: var(--t-negado); font-weight: 600; }
 .res--pendente { color: var(--t-pendente); }
+.res--desistencia { color: var(--t-desistencia); }
 
 /* Topo */
 .topo { display: flex; align-items: center; gap: 20px; padding-block: 20px; }
@@ -82,6 +86,7 @@ h1 { font: 300 clamp(40px, 6.2vw, 84px)/1.03 var(--serifa); letter-spacing: -.02
 .t--parcial { --c: var(--r-parcial); }
 .t--negado { --c: var(--r-negado); }
 .t--pendente { --c: var(--r-pendente); }
+.t--desistencia { --c: var(--r-desistencia); }
 .t--aberto { background: repeating-linear-gradient(135deg, var(--c) 0 2px, #fff 2px 4px); box-shadow: inset 0 0 0 1px var(--c); }
 .t.apagado { opacity: .14; }
 @media (hover: hover) { .t:hover { transform: scaleY(1.08); } }

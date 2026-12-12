@@ -12,6 +12,7 @@ const RESULTADOS = {
   parcial: { rotulo: "Procedente em parte", plural: "Procedentes em parte" },
   negado: { rotulo: "Negado seguimento", plural: "Negados" },
   pendente: { rotulo: "Sem julgamento", plural: "Sem julgamento" },
+  desistencia: { rotulo: "Desistência homologada", plural: "Desistências" },
 };
 const SITUACOES = {
   concluso: "Concluso ao relator",
@@ -19,6 +20,7 @@ const SITUACOES = {
   aguardando: "Aguardando trânsito",
   transitado: "Transitado em julgado",
   baixado: "Baixado ao arquivo",
+  encerrado: "Encerrado no STF",
 };
 const FACETA_SITUACAO = { transitado: "Encerrados", aberto: "Sem trânsito" };
 const ORDINAL = ["", "Primeiro", "Segundo", "Terceiro", "Quarto", "Quinto", "Sexto"];
@@ -28,6 +30,7 @@ const FORMAS = {
   parcial: '<circle cx="6" cy="6" r="4.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 1a5 5 0 0 0 0 10z"/>',
   negado: '<path d="M6 .4 11.6 6 6 11.6.4 6z"/>',
   pendente: '<circle cx="6" cy="6" r="4.25" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+  desistencia: '<rect x="1.5" y="1.5" width="9" height="9"/>',
 };
 const marca = (r) => `<svg class="mk mk--${r}" viewBox="0 0 12 12" aria-hidden="true">${FORMAS[r]}</svg>`;
 const rotuloResultado = (r) => `<span class="res res--${r}">${marca(r)}${RESULTADOS[r].rotulo}</span>`;
@@ -35,7 +38,7 @@ const rotuloResultado = (r) => `<span class="res res--${r}">${marca(r)}${RESULTA
 let D;
 const filtro = { texto: "", bloco: null, resultado: null, situacao: null, relator: null };
 const estado = { grupo: "bloco", visao: "cronologia", ordem: { campo: "rcl", dir: 1 }, fechados: new Set(), sequencia: [], atual: null };
-const aberto = (p) => !["transitado", "baixado"].includes(p.situacao);
+const aberto = (p) => !["transitado", "baixado", "encerrado"].includes(p.situacao);
 
 /* Dias úteis */
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -73,13 +76,15 @@ function contar(el, alvo) {
 /* Panorama */
 function panorama() {
   const P = D.processos, n = (f) => P.filter(f).length;
-  const julgados = n((p) => p.resultado !== "pendente");
+  const desistencias = n((p) => p.resultado === "desistencia");
+  const julgados = n((p) => !["pendente", "desistencia"].includes(p.resultado));
   const favoraveis = n((p) => p.resultado === "procedente" || p.resultado === "parcial");
-  const pendentes = P.length - julgados;
+  const pendentes = P.length - julgados - desistencias;
   contar($("#n-favor"), P.length);
   $("#frase").textContent = "reclamações da V.tal acompanhadas no STF";
   $("#resumo").textContent = `${favoraveis} de ${julgados} já julgadas foram favoráveis à V.tal` +
-    (pendentes ? `; ${pendentes} ${pendentes === 1 ? "aguarda" : "aguardam"} julgamento.` : ".");
+    (pendentes ? `; ${pendentes} ${pendentes === 1 ? "aguarda" : "aguardam"} julgamento` : "") +
+    (desistencias ? `; ${desistencias} ${desistencias === 1 ? "terminou" : "terminaram"} em desistência.` : ".");
   $("#tese").textContent = D.tese;
 
   const correndo = D.prazos.filter(({ e }) => !e.vencido);
@@ -95,7 +100,7 @@ function panorama() {
       <div><dt>${defasado ? "Última coleta completa" : D.coleta.fonte === "corte_aberta" ? "Dados do STF até" : "Dados do STF em"}</dt><dd class="${defasado ? "alerta" : ""}">${coleta}</dd></div>
     </dl>`;
 
-  const peso = { procedente: 0, parcial: 1, negado: 2, pendente: 3 };
+  const peso = { procedente: 0, parcial: 1, negado: 2, pendente: 3, desistencia: 4 };
   const ordenados = [...P].sort((a, b) => peso[a.resultado] - peso[b.resultado] || aberto(a) - aberto(b) || a.rcl - b.rcl);
   $("#tira").innerHTML = ordenados.map((p, i) => `<button class="t t--${p.resultado} ${aberto(p) ? "t--aberto" : ""}" type="button" style="--i:${i}" data-rcl="${p.rcl}" data-dica="Rcl ${p.rcl} · ${esc(RESULTADOS[p.resultado].rotulo)} · ${esc(SITUACOES[p.situacao])}" aria-label="Rcl ${p.rcl}: ${esc(RESULTADOS[p.resultado].rotulo)}, ${esc(SITUACOES[p.situacao])}"></button>`).join("");
 
@@ -169,8 +174,9 @@ function escala() {
 function faixa(p) {
   const { pos } = D.escala;
   const etapa = (r) => p.etapas.find((e) => e.rotulo === r)?.data;
-  const decisao = etapa("Decisão"), publicacao = etapa("Publicação");
-  const encerrado = p.transito || (!aberto(p) && etapa("Baixa"));
+  const decisao = etapa("Decisão") ?? etapa("Desistência"), publicacao = etapa("Publicação");
+  const arquivado = p.transito || (!aberto(p) && etapa("Baixa"));
+  const encerrado = arquivado || (p.situacao === "encerrado" && (publicacao || decisao));
   const fim = encerrado ? pos(encerrado) : D.escala.x(hoje());
   const ini = p.protocolo ? pos(p.protocolo) : fim;
   let html = `<i class="f-linha ${encerrado ? "" : "f-linha--aberta"}" style="left:${ini}%;width:${Math.max(fim - ini, .2)}%"></i>`;
@@ -179,7 +185,7 @@ function faixa(p) {
     html += `<i class="f-prazo" style="left:${a}%;width:${pos(p.prazo.fim) - a}%" data-dica="Prazo estimado até ${dataBR(p.prazo.fim)}"></i>`;
   }
   if (publicacao) html += `<i class="f-pub" style="left:${pos(publicacao)}%" data-dica="Publicação em ${dataBR(publicacao)}"></i>`;
-  if (encerrado) html += `<i class="f-fim" style="left:${fim}%" data-dica="${p.transito ? "Trânsito em julgado" : "Baixa ao arquivo"} em ${dataBR(encerrado)}"></i>`;
+  if (arquivado) html += `<i class="f-fim" style="left:${fim}%" data-dica="${p.transito ? "Trânsito em julgado" : "Baixa ao arquivo"} em ${dataBR(encerrado)}"></i>`;
   if (decisao) html += `<b class="f-dec" style="left:${pos(decisao)}%" data-dica="${esc(RESULTADOS[p.resultado].rotulo)} em ${dataBR(decisao)}">${marca(p.resultado)}</b>`;
   return html;
 }
