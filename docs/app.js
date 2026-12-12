@@ -18,8 +18,9 @@ const SITUACOES = {
   recurso: "Recurso em andamento",
   aguardando: "Aguardando trânsito",
   transitado: "Transitado em julgado",
+  baixado: "Baixado ao arquivo",
 };
-const FACETA_SITUACAO = { transitado: "Transitados", aberto: "Sem trânsito" };
+const FACETA_SITUACAO = { transitado: "Encerrados", aberto: "Sem trânsito" };
 const ORDINAL = ["", "Primeiro", "Segundo", "Terceiro", "Quarto", "Quinto", "Sexto"];
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const FORMAS = {
@@ -34,7 +35,7 @@ const rotuloResultado = (r) => `<span class="res res--${r}">${marca(r)}${RESULTA
 let D;
 const filtro = { texto: "", bloco: null, resultado: null, situacao: null, relator: null };
 const estado = { grupo: "bloco", visao: "cronologia", ordem: { campo: "rcl", dir: 1 }, fechados: new Set(), sequencia: [], atual: null };
-const aberto = (p) => p.situacao !== "transitado";
+const aberto = (p) => !["transitado", "baixado"].includes(p.situacao);
 
 /* Dias úteis */
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -85,13 +86,13 @@ function panorama() {
   const proximo = correndo[0];
   const quando = new Date(D.coleta.quando);
   const defasado = !D.coleta.ok || (Date.now() - quando) / 36e5 > 60;
-  const coleta = `${quando.toLocaleDateString("pt-BR")}, ${quando.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+  const coleta = !defasado && D.coleta.fonte === "corte_aberta" ? dataBR(D.coleta.referencia) : `${quando.toLocaleDateString("pt-BR")}, ${quando.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
   $("#hoje").innerHTML = `
     <p class="hoje__data">${new Date().toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" })}</p>
     <dl>
       <div><dt>Prazos correndo</dt><dd>${correndo.length}</dd></div>
       <div><dt>Próximo vencimento</dt><dd>${proximo ? `<button type="button" data-rcl="${proximo.p.rcl}">${dataBR(proximo.p.prazo.fim)}</button>` : "Nenhum"}</dd></div>
-      <div><dt>${defasado ? "Última coleta completa" : "Dados do STF em"}</dt><dd class="${defasado ? "alerta" : ""}">${coleta}</dd></div>
+      <div><dt>${defasado ? "Última coleta completa" : D.coleta.fonte === "corte_aberta" ? "Dados do STF até" : "Dados do STF em"}</dt><dd class="${defasado ? "alerta" : ""}">${coleta}</dd></div>
     </dl>`;
 
   const peso = { procedente: 0, parcial: 1, negado: 2, pendente: 3 };
@@ -169,15 +170,16 @@ function faixa(p) {
   const { pos } = D.escala;
   const etapa = (r) => p.etapas.find((e) => e.rotulo === r)?.data;
   const decisao = etapa("Decisão"), publicacao = etapa("Publicação");
-  const fim = p.transito ? pos(p.transito) : D.escala.x(hoje());
+  const encerrado = p.transito || (!aberto(p) && etapa("Baixa"));
+  const fim = encerrado ? pos(encerrado) : D.escala.x(hoje());
   const ini = p.protocolo ? pos(p.protocolo) : fim;
-  let html = `<i class="f-linha ${p.transito ? "" : "f-linha--aberta"}" style="left:${ini}%;width:${Math.max(fim - ini, .2)}%"></i>`;
+  let html = `<i class="f-linha ${encerrado ? "" : "f-linha--aberta"}" style="left:${ini}%;width:${Math.max(fim - ini, .2)}%"></i>`;
   if (p.prazo && aberto(p)) {
     const a = pos(p.prazo.inicio);
     html += `<i class="f-prazo" style="left:${a}%;width:${pos(p.prazo.fim) - a}%" data-dica="Prazo estimado até ${dataBR(p.prazo.fim)}"></i>`;
   }
   if (publicacao) html += `<i class="f-pub" style="left:${pos(publicacao)}%" data-dica="Publicação em ${dataBR(publicacao)}"></i>`;
-  if (p.transito) html += `<i class="f-fim" style="left:${fim}%" data-dica="Trânsito em julgado em ${dataBR(p.transito)}"></i>`;
+  if (encerrado) html += `<i class="f-fim" style="left:${fim}%" data-dica="${p.transito ? "Trânsito em julgado" : "Baixa ao arquivo"} em ${dataBR(encerrado)}"></i>`;
   if (decisao) html += `<b class="f-dec" style="left:${pos(decisao)}%" data-dica="${esc(RESULTADOS[p.resultado].rotulo)} em ${dataBR(decisao)}">${marca(p.resultado)}</b>`;
   return html;
 }
