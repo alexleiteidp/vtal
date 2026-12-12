@@ -12,7 +12,7 @@ const RESULTADOS = {
   parcial: { rotulo: "Procedente em parte", plural: "Procedentes em parte" },
   negado: { rotulo: "Negado seguimento", plural: "Negados" },
   pendente: { rotulo: "Sem julgamento", plural: "Sem julgamento" },
-  desistencia: { rotulo: "Desistência homologada", plural: "Desistências" },
+  desistencia: { rotulo: "Desistência", plural: "Desistências" },
 };
 const SITUACOES = {
   concluso: "Concluso ao relator",
